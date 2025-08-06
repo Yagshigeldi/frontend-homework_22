@@ -1,81 +1,78 @@
-import React, { type FC } from "react";
+import React, { useEffect, useState, type Dispatch, type FC, type FormEvent, type SetStateAction } from "react";
 import type { IBookType } from "../types";
 
 interface Props {
-  data: IBookType[];
-  setData: Function;
-  formData: IBookType;
-  setFormData: Function;
+  setData: Dispatch<SetStateAction<IBookType[]>>
+  editingItem: IBookType | null
+  setEditingItem: Dispatch<SetStateAction<IBookType | null>>
 }
 
-const initialState: IBookType = {
-  id: "",
-  title: "",
-  author: "",
-  genre: "",
-  year: "",
-};
+const FormControl: FC<Props> = ({setData, editingItem, setEditingItem}) => {
+  const [title, setTitle] = useState("")
+  const [author, setAuthor] = useState("")
+  const [genre, setGenre] = useState("")
+  const [year, setYear] = useState("")
 
-const FormControl: FC<Props> = ({ setData, data, formData, setFormData }) => {
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev: IBookType) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  useEffect(() => {
+    if(editingItem) {
+      setTitle(editingItem.title)
+      setAuthor(editingItem.author)
+      setGenre(editingItem.genre)
+      setYear(editingItem.year.toString())
+    }
+  }, [editingItem])
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const lastId = data.length > 0 ? Number(data[data.length - 1]?.id) || 0 : 0;
-    const newBook = {
-      ...formData,
-      id: lastId + 1,
-    };
-    setData([...data, newBook]);
-    setFormData(initialState);
-  };
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if(editingItem) {
+      setData(prev => {
+        return prev.map((item) => item.id === editingItem.id ? {...item, title, author, genre, year} : item)
+      })
+      setEditingItem(null)
+    } else {
+      let newBook: IBookType = {
+        id: Date.now(),
+        title,
+        author,
+        genre,
+        year,
+      }
+      setData((prev) => [...prev, newBook]) 
+    }
+    setTitle("")
+    setAuthor("")
+    setGenre("")
+    setYear("")
+  }
 
   return (
     <div className="relative size-100 bg-white rounded-lg p-6">
       <h1 className="font-medium text-2xl text-center pb-6">Kitob qo'shish</h1>
 
-      <form
-        className="flex flex-col items-center gap-4"
-        onSubmit={handleSubmit}
-      >
-        <input
+      <form onSubmit={handleSubmit} className="flex flex-col items-center gap-4">
+        <input value={title} onChange={e => setTitle(e.target.value)}
           name="title"
-          value={formData.title}
-          onChange={handleChange}
           type="text"
           className="border w-[100%] h-[40px] outline-none px-[15px]"
           placeholder="Kitob nomini kiriting:"
           required
         />
-        <input
+        <input value={author} onChange={e => setAuthor(e.target.value)}
           name="author"
-          value={formData.author}
-          onChange={handleChange}
           type="text"
           className="border w-[100%] h-[40px] outline-none px-[15px]"
           placeholder="Kitob avtorini kiriting:"
           required
         />
-        <input
+        <input value={genre} onChange={e => setGenre(e.target.value)}
           name="genre"
-          value={formData.genre}
-          onChange={handleChange}
           type="text"
           className="border w-[100%] h-[40px] outline-none px-[15px]"
           placeholder="Kitob janrini kiriting:"
           required
         />
-        <input
+        <input value={year} onChange={e => setYear(e.target.value)}
           name="year"
-          value={formData.year}
-          onChange={handleChange}
           type="number"
           className="border w-[100%] h-[40px] outline-none px-[15px]"
           placeholder="Kitob yilini kiriting:"
@@ -93,4 +90,4 @@ const FormControl: FC<Props> = ({ setData, data, formData, setFormData }) => {
   );
 };
 
-export default FormControl;
+export default React.memo(FormControl);
